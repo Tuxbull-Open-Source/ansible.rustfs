@@ -338,38 +338,30 @@ journalctl -u rustfs -u nginx --since today
 rc admin info cluster local --json
 ```
 
-Upgrade procedure:
+### Upgrades and manual resource management
 
-1. Back up `rustfs_data_dir` and record the current version/binary checksum.
-2. Review the RustFS release notes and compatibility requirements.
-3. Change `rustfs_version` and `rustfs_checksum` together.
-4. Run the role against one canary host first.
-5. Verify service state, readiness, `rc admin info cluster`, bucket access, and application S3 operations.
-6. Roll back by restoring the previous binary/configuration and restarting only if the release-specific rollback procedure permits it.
+For **RPM installations**, use the dedicated
+[RPM upgrade runbook](docs/manual-operations.md#rpm-upgrade-runbook): preferred
+inventory pin updates, verified manual DNF installation, signature policy,
+service/application checks, pin reconciliation and rollback guards.
 
-Bucket operations:
+For **archive installations only**:
 
-```bash
-rc bucket list local/
-rc bucket info local/my-bucket
-rc object list local/my-bucket
-```
+1. Take a consistent backup of data/metadata and configuration, retain the old
+   binary and record its version/checksum. Review release compatibility.
+2. Change `rustfs_version` and the archive `rustfs_checksum` together.
+3. Run the role on an approved canary; verify readiness, application S3 access
+   and an unchanged repeat before wider rollout.
+4. Restore the matching old binary/configuration/data only if the release-specific
+   rollback procedure permits it. Archive mode has no RPM downgrade guard.
 
-The role creates declared buckets but does not remove undeclared buckets. Empty a
-bucket before deleting it manually; RustFS rejects deletion of non-empty buckets.
-
-User operations:
-
-```bash
-rc admin user info local backup-writer
-rc admin user list local
-rc admin user add local new-client '<secret-from-vault>'
-rc admin user rm local old-client
-```
-
-The role creates declared users but does not remove users omitted from
-`rustfs_users`, rotate their secrets, or attach policies. Perform those actions
-explicitly and validate the affected clients afterward.
+The [manual operations guide](docs/manual-operations.md) provides self-contained
+instructions for alias setup, bucket creation/versioning/quota/policy editing,
+user creation, safe secret rotation, policy attachment/replacement and deletion.
+Its [reconciliation matrix](docs/manual-operations.md#what-the-next-role-run-does)
+explains exactly what subsequent role runs overwrite, preserve, recreate or
+ignore. In particular, user names grant no permissions; attach an explicit
+policy. Existing user secrets and bucket settings are not reconciled by this role.
 
 Certificate operations:
 

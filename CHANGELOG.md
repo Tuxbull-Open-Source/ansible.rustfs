@@ -2,6 +2,14 @@
 
 All notable changes to this role are recorded here.
 
+## Unreleased
+
+- Document manual RPM upgrades, pin reconciliation, protected client setup,
+  bucket/user creation and editing, secret rotation and explicit IAM policies.
+- Explain which manual changes subsequent role runs overwrite, preserve,
+  recreate or ignore; separate archive upgrades from RPM upgrades. No role
+  behavior changes or cross-version upgrade validation in this documentation update.
+
 ## v0.3.0 - pending publication
 
 - Add opt-in native RPM installation with a mandatory SHA-256 pin, package
