@@ -1,0 +1,30 @@
+---
+- name: Reject unsafe RPM configuration before changes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    rustfs_install_method: rpm
+    rustfs_root_user: testadmin
+    rustfs_root_password: test-password-not-for-production
+    rustfs_rpm_checksum: ''
+  tasks:
+    - name: Require RPM checksum validation to fail
+      block:
+        - name: Validate role inputs
+          ansible.builtin.include_role:
+            name: rustfs
+            tasks_from: shared/00_validate.yml
+        - name: Flag unexpected validation success
+          ansible.builtin.set_fact:
+            validation_passed: true
+      rescue:
+        - name: Record expected rejection
+          ansible.builtin.set_fact:
+            validation_passed: false
+        - name: Confirm failure is the integrity policy guard
+          ansible.builtin.assert:
+            that: ansible_failed_task.name == 'Validate installation method and RPM integrity policy'
+    - name: Assert checksum omission was rejected
+      ansible.builtin.assert:
+        that: not validation_passed

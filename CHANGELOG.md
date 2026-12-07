@@ -2,6 +2,31 @@
 
 All notable changes to this role are recorded here.
 
+## Unreleased
+
+- Document manual RPM upgrades, pin reconciliation, protected client setup,
+  bucket/user creation and editing, secret rotation and explicit IAM policies.
+- Explain which manual changes subsequent role runs overwrite, preserve,
+  recreate or ignore; separate archive upgrades from RPM upgrades. No role
+  behavior changes or cross-version upgrade validation in this documentation update.
+
+## v0.3.0 - pending publication
+
+- Add opt-in native RPM installation with a mandatory SHA-256 pin, package
+  identity validation, signature checking by default, and explicit unsigned-RPM
+  acceptance. Preserve archive installation as the compatible default.
+- Keep role-managed configuration and service paths while running the package's
+  `/usr/bin/rustfs`; reject implicit downgrades and unsupported target families.
+- Restrict RHEL task candidates to the matching OS family, preventing RPM tasks
+  from being selected for Debian derivatives.
+- Validate upstream RustFS 1.0.7 MUSL RPMs on Rocky Linux 8, 9 and 10: package and
+  service state, readiness, S3 write/read/delete through Nginx with certificate
+  and hostname verification, rejected unauthenticated/invalid-signature requests,
+  Console login-page rendering, and zero-change repeat runs. Verify same-version
+  archive-to-RPM migration on Rocky 10.
+- Add local RPM contract and negative tests; document unsigned upstream packages,
+  asset naming, EL8 controller compatibility and existing check-mode limitations.
+
 ## v0.2.2 - 2026-10-27
 
 - Add a human-readable manual Galaxy import recipe with protected token input,

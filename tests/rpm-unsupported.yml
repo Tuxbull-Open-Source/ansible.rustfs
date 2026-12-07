@@ -1,0 +1,40 @@
+---
+- name: Reject RPM mode on a Debian derivative before target changes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_distribution: Ubuntu
+    ansible_distribution_version: '24.04'
+    ansible_distribution_major_version: '24'
+    ansible_os_family: Debian
+    rustfs_install_method: rpm
+    rustfs_version: '1.0.7'
+    rustfs_rpm_checksum: e4a3a9adf4399f1594ab08a73f8baadfd710e1c14bae223becbd3086c40c144a
+    rustfs_root_user: testadmin
+    rustfs_root_password: test-password-not-for-production
+    rustfs_manage_packages: false
+    rustfs_manage_install: false
+    rustfs_manage_configuration: false
+    rustfs_manage_service: false
+    rustfs_manage_provisioning: false
+    rustfs_manage_nginx: false
+  tasks:
+    - name: Require platform validation to fail
+      block:
+        - name: Dispatch role
+          ansible.builtin.include_role:
+            name: rustfs
+        - name: Flag unexpected validation success
+          ansible.builtin.set_fact:
+            platform_accepted: true
+      rescue:
+        - name: Record expected platform rejection
+          ansible.builtin.set_fact:
+            platform_accepted: false
+        - name: Confirm failure is the platform guard
+          ansible.builtin.assert:
+            that: ansible_failed_task.name == 'Require archive installation on Debian-family targets'
+    - name: Assert unsupported RPM target was rejected
+      ansible.builtin.assert:
+        that: not platform_accepted

@@ -9,6 +9,16 @@ rustfs_libc: musl
 rustfs_download_base_url: "https://github.com/rustfs/rustfs/releases/download"
 # Optional SHA-256 checksum for the server archive. Strongly recommended for production.
 rustfs_checksum: ""
+# Installation method: archive (compatible default) or rpm (RHEL-family only).
+rustfs_install_method: archive
+# Versioned upstream RPM URL; recent releases publish GNU and MUSL packages.
+# Older releases have different names: override this URL explicitly if needed.
+rustfs_rpm_url: "{{ rustfs_download_base_url }}/{{ rustfs_version }}/rustfs-linux-{{ rustfs_arch }}-{{ rustfs_libc }}-v{{ rustfs_version }}.rpm"
+# Required SHA-256 pin for RPM installation (independent of archive checksum).
+rustfs_rpm_checksum: ""
+# Keep signature verification on unless explicitly accepting an unsigned RPM.
+# Upstream 1.0.7 RPMs are unsigned; a checksum pin is still mandatory.
+rustfs_rpm_disable_gpg_check: false
 # Independent controls: keep package installation, installation, configuration,
 # service management, provisioning, and Nginx management separately switchable.
 rustfs_manage_packages: true
@@ -38,7 +48,7 @@ rustfs_config_dir: /etc/rustfs
 rustfs_data_dir: /var/lib/rustfs
 rustfs_log_dir: /var/log/rustfs
 # Installed binary paths.
-rustfs_server_bin: /usr/local/bin/rustfs
+rustfs_server_bin: "{{ '/usr/bin/rustfs' if rustfs_install_method == 'rpm' else '/usr/local/bin/rustfs' }}"
 rustfs_client_bin: /usr/local/bin/rc
 # Root-owned mode-0600 environment file containing RustFS credentials and settings.
 rustfs_env_file: "{{ rustfs_config_dir }}/rustfs.env"

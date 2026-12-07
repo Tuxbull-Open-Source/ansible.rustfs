@@ -1,4 +1,15 @@
 ---
+- name: Validate installation method and RPM integrity policy
+  ansible.builtin.assert:
+    that:
+      - rustfs_install_method in ['archive', 'rpm']
+      - >-
+        rustfs_install_method != 'rpm' or
+        (rustfs_rpm_checksum is match('^[a-fA-F0-9]{64}$') and
+         rustfs_rpm_url is match('^https://') and
+         rustfs_server_bin == '/usr/bin/rustfs')
+    fail_msg: RPM installation requires an HTTPS URL, a pinned SHA-256 checksum and /usr/bin/rustfs.
+
 - name: Validate RustFS inputs
   ansible.builtin.assert:
     that:

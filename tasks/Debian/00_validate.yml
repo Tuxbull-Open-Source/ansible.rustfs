@@ -1,0 +1,8 @@
+---
+- name: Require archive installation on Debian-family targets
+  ansible.builtin.assert:
+    that: rustfs_install_method == 'archive'
+    fail_msg: RPM installation requires a RHEL-family target; use archive here.
+
+- name: Validate common RustFS inputs
+  ansible.builtin.include_tasks: ../shared/00_validate.yml
