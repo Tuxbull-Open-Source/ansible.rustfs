@@ -1,0 +1,69 @@
+---
+- name: Install RustFS from archive when selected
+  ansible.builtin.include_tasks: ../shared/30_server.yml
+  when: rustfs_install_method == 'archive'
+
+- name: Install verified RustFS RPM
+  when: rustfs_install_method == 'rpm' and rustfs_manage_install | bool
+  block:
+    - name: Create private RPM cache
+      ansible.builtin.file:
+        path: /var/cache/rustfs
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Download checksum-pinned RustFS RPM
+      ansible.builtin.get_url:
+        url: "{{ rustfs_rpm_url }}"
+        dest: "/var/cache/rustfs/{{ rustfs_rpm_checksum | lower }}.rpm"
+        checksum: "sha256:{{ rustfs_rpm_checksum | lower }}"
+        owner: root
+        group: root
+        mode: '0600'
+      register: rustfs_rpm_download
+
+    - name: Inspect verified RPM identity
+      ansible.builtin.command:
+        argv:
+          - rpm
+          - -qp
+          - --queryformat
+          - '%{NAME} %{VERSION} %{ARCH} %{RELEASE}'
+          - "/var/cache/rustfs/{{ rustfs_rpm_checksum | lower }}.rpm"
+      register: rustfs_rpm_identity
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Require requested RPM identity
+      ansible.builtin.assert:
+        that:
+          - rustfs_rpm_identity.stdout.split()[0] == 'rustfs'
+          - rustfs_rpm_identity.stdout.split()[1] == (rustfs_version | replace('-', '_'))
+          - rustfs_rpm_identity.stdout.split()[2] == rustfs_arch
+          - rustfs_arch == ansible_architecture
+        fail_msg: RPM name, version or architecture does not match the requested RustFS release.
+      when: not ansible_check_mode
+
+    - name: Install RustFS package with explicit signature policy
+      ansible.builtin.dnf:
+        name: "/var/cache/rustfs/{{ rustfs_rpm_checksum | lower }}.rpm"
+        state: present
+        disable_gpg_check: "{{ rustfs_rpm_disable_gpg_check | bool }}"
+        allow_downgrade: false
+      when: not ansible_check_mode
+      notify: Restart rustfs
+
+    - name: Query installed RustFS package identity
+      ansible.builtin.command:
+        argv: [rpm, -q, --queryformat, '%{NAME} %{VERSION} %{ARCH} %{RELEASE}', rustfs]
+      register: rustfs_rpm_installed_identity
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Require installed package to match the requested release
+      ansible.builtin.assert:
+        that: rustfs_rpm_installed_identity.stdout == rustfs_rpm_identity.stdout
+        fail_msg: Installed RustFS does not match the requested RPM; implicit downgrades are not allowed.
+      when: not ansible_check_mode

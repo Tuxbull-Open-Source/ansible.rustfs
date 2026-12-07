@@ -113,6 +113,71 @@ Pin both server/client versions and SHA-256 checksums in production. The role
 ensures listed buckets and users exist; it does not delete objects, buckets, or
 users when they are removed from variables.
 
+## RPM installation on RHEL-family systems
+
+The default remains `rustfs_install_method: archive`, preserving existing
+installations and the pinned archive version. Opt into the native package
+manager with `rpm` and select a release that actually publishes the requested
+RPM. For example, the upstream **1.0.7 MUSL x86_64** package works on Rocky Linux
+8, 9 and 10:
+
+```yaml
+rustfs_install_method: rpm
+rustfs_version: "1.0.7"
+rustfs_arch: x86_64
+rustfs_libc: musl
+rustfs_rpm_checksum: "e4a3a9adf4399f1594ab08a73f8baadfd710e1c14bae223becbd3086c40c144a"
+# Explicit acceptance of this upstream release's unsigned package:
+rustfs_rpm_disable_gpg_check: true
+```
+
+The checksum above is for that exact RPM, not its ZIP archive. Independently
+verify the digest from the [upstream release](https://github.com/rustfs/rustfs/releases/tag/1.0.7)
+before deployment. Keep credentials and the rest of the configuration as in the
+quick-start example.
+
+| Variable | Default | Description |
+|---|---|---|
+| `rustfs_install_method` | `archive` | `archive` or `rpm`; RPM is restricted to RHEL-family dispatch. |
+| `rustfs_rpm_url` | Versioned GitHub release URL | HTTPS URL of the RPM; built from version, architecture and libc. Override for a trusted mirror or older asset naming. |
+| `rustfs_rpm_checksum` | empty | **Required** 64-hex SHA-256 pin in RPM mode. |
+| `rustfs_rpm_disable_gpg_check` | `false` | Explicit opt-in for unsigned packages. Never enabled automatically. |
+
+The role downloads into a root-only cache, verifies SHA-256, checks the RPM
+name/version/architecture, installs through `dnf`, and verifies the installed
+package identity. Package signature checking remains enabled by default; import
+your trusted signing key separately when using signed packages. The upstream
+1.0.7 RPM is unsigned, so the example explicitly accepts checksum-based integrity
+instead of a package signature. A checksum delivered by the same upstream is not
+an independent publisher signature.
+
+No official YUM/DNF repository and signing-key configuration was verified in the
+upstream installation documentation. Therefore the role does **not** invent or
+configure a repository: it uses the upstream versioned RPM asset. Older releases
+use different filenames; the 1.0.0-rc.5 GNU RPM also requires glibc >= 2.31 and is
+not suitable for Rocky 8. Prefer the newer MUSL RPM for that platform. Debian-family
+systems retain archive installation.
+
+In RPM mode `rustfs_server_bin` defaults to, and must remain, `/usr/bin/rustfs`.
+The role continues to own `/etc/systemd/system/rustfs.service` and its configured
+environment/data paths; its unit takes precedence over the vendor unit. Package
+scriptlets can manage the vendor account/directories and restart an active
+service during upgrades. Switching from an archive does not remove the old
+`/usr/local/bin/rustfs`; use the absolute package path for verification and remove
+old binaries separately only after reviewing ownership. Back up data before any
+upgrade or install-method change. Implicit package downgrades are not allowed.
+
+Change `rustfs_version`, `rustfs_rpm_checksum` and any overridden RPM URL together
+for upgrades. Check mode does not execute the RPM inspection or transaction and
+is not an installation proof. Existing health/provisioning tasks also have
+check-mode limitations; use a real canary run followed by an unchanged repeat.
+On EL8, use an Ansible/controller version compatible with its system Python and
+DNF bindings (the live RPM test used ansible-core 2.16); current ansible-core
+cannot respawn into EL8's Python 3.6 DNF bindings.
+
+For RustFS 1.0.7, open the Console at
+`https://<rustfs_nginx_console_server_name>/rustfs/console/` (not `/`).
+
 ## Complete variable reference
 
 All role defaults are also documented inline in [`defaults/main.yml`](defaults/main.yml).
@@ -150,7 +215,7 @@ the defaults unless stated otherwise.
 | `rustfs_config_dir` | path | `/etc/rustfs` | Configuration directory. |
 | `rustfs_data_dir` | path | `/var/lib/rustfs` | Persistent object-storage data directory. Back it up before upgrades. |
 | `rustfs_log_dir` | path | `/var/log/rustfs` | RustFS log directory. |
-| `rustfs_server_bin` | path | `/usr/local/bin/rustfs` | Installed server binary. |
+| `rustfs_server_bin` | path | `/usr/local/bin/rustfs` (archive), `/usr/bin/rustfs` (RPM) | Installed server binary; RPM mode requires the package-owned path. |
 | `rustfs_client_bin` | path | `/usr/local/bin/rc` | Installed `rc` binary. |
 | `rustfs_env_file` | path | `{{ rustfs_config_dir }}/rustfs.env` | Root-owned mode-0600 environment file. |
 | `rustfs_api_address` | `host:port` | `127.0.0.1:9000` | S3/admin API bind address. Keep loopback when using Nginx. |

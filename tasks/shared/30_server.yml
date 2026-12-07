@@ -1,4 +1,9 @@
 ---
+- name: Require archive installation on this platform
+  ansible.builtin.assert:
+    that: rustfs_install_method == 'archive'
+    fail_msg: RPM installation is supported only by the RHEL-family implementation.
+
 - name: Select RustFS release asset
   ansible.builtin.set_fact:
     rustfs_release_asset: "rustfs-linux-{{ rustfs_arch }}-{{ rustfs_libc }}-v{{ rustfs_version }}.zip"

@@ -9,9 +9,9 @@
           ansible_distribution ~ '-' ~ ansible_distribution_version ~ '/' ~ rustfs_task_basename ~ '.yml',
           ansible_distribution ~ '-' ~ ansible_distribution_major_version ~ '/' ~ rustfs_task_basename ~ '.yml',
           ansible_distribution ~ '/' ~ rustfs_task_basename ~ '.yml',
-          'rhelAll-' ~ ansible_distribution_version ~ '/' ~ rustfs_task_basename ~ '.yml',
-          'rhelAll-' ~ ansible_distribution_major_version ~ '/' ~ rustfs_task_basename ~ '.yml',
-          'rhelAll/' ~ rustfs_task_basename ~ '.yml',
+          (('rhelAll-' ~ ansible_distribution_version) if ansible_os_family == 'RedHat' else ansible_os_family) ~ '/' ~ rustfs_task_basename ~ '.yml',
+          (('rhelAll-' ~ ansible_distribution_major_version) if ansible_os_family == 'RedHat' else ansible_os_family) ~ '/' ~ rustfs_task_basename ~ '.yml',
+          ('rhelAll' if ansible_os_family == 'RedHat' else ansible_os_family) ~ '/' ~ rustfs_task_basename ~ '.yml',
           ansible_os_family ~ '/' ~ rustfs_task_basename ~ '.yml',
           'shared/' ~ rustfs_task_basename ~ '.yml'
         ],
