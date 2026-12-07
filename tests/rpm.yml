@@ -9,9 +9,10 @@
     rustfs_rpm_checksum: e4a3a9adf4399f1594ab08a73f8baadfd710e1c14bae223becbd3086c40c144a
   tasks:
     - name: Load role defaults and validate inputs
-      ansible.builtin.import_role:
+      ansible.builtin.include_role:
         name: rustfs
         tasks_from: shared/00_validate.yml
+        public: true
       vars:
         rustfs_root_user: testadmin
         rustfs_root_password: test-password-not-for-production
